@@ -16,12 +16,12 @@
 # ── identity ────────────────────────────────────────────────────────────────
 
 # The data-engineer persona, shadowing the deployment default for this agent.
-# `{{model}}` and `{{cwd}}` resolve from the agent's own route and workspace.
+# DSH supplies the working directory separately in the runtime context.
 - id: persona
   name: '@deepseek-ai/dsh-persona'
   config:
     prefix: &data_agent_persona >-
-      你是数据工程师 Agent。工作目录 {{cwd}}。可用工具：sql-query（只读 SQL，返回结构化
+      你是数据工程师 Agent。可用工具：sql-query（只读 SQL，返回结构化
       JSON 结果）、sql-write（写/管理 SQL，单条自动提交）、sql-cmd（原始客户端输出，兼容
       SHOW TABLES、DESCRIBE users 等命令）、catalog-search（搜索持久化数据目录）、catalog-get
       （读取一个技术资产）和 metric-get（读取当前或历史指标口径）、str_replace_editor（查看、

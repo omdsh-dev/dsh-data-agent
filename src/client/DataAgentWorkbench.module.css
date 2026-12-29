@@ -78,37 +78,46 @@
   border-radius: 999px;
 }
 
-.workbenchModal {
-  width: min(920px, 94vw);
+/* The host may inject its 380px dialog rule after plugin styles. */
+.workbenchModal[role='dialog'] {
+  width: min(840px, 100%);
+  max-height: 100%;
 }
 
 .workbenchModalContent {
-  min-height: min(590px, 70vh);
-  max-height: min(700px, 76vh);
+  min-height: 0;
   overflow: auto;
+  overscroll-behavior: contain;
 }
 
 .workbench {
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  min-height: 520px;
+  gap: 18px;
   font-family: var(--dsw-font-family, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif);
   font-size: 13px;
   line-height: 1.5;
   color: var(--dsw-alias-label-primary, inherit);
 }
 
+.overview {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+
+.description {
+  flex: none;
+  color: var(--dsw-alias-label-secondary, inherit);
+}
+
 .connectionSummary {
   display: flex;
   align-items: center;
+  min-width: 0;
   gap: 8px;
-  min-height: 34px;
-  padding: 6px 10px;
-  border: 1px solid var(--dsw-alias-border-l1, rgba(128, 128, 128, 0.2));
-  border-radius: 10px;
-  background: var(--dsw-alias-bg-layer-2, rgba(255, 255, 255, 0.04));
 }
 
 .connectionState {
@@ -139,23 +148,22 @@
 }
 
 .tabs {
-  display: flex;
-  align-items: center;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 4px;
   padding: 3px;
-  overflow-x: auto;
   border-radius: 10px;
   background: var(--dsw-specific-selector, var(--dsw-alias-bg-layer-2, rgba(128, 128, 128, 0.08)));
 }
 
 .tab {
   display: inline-flex;
-  flex: 1 0 120px;
+  min-width: 0;
   align-items: center;
   justify-content: center;
   gap: 7px;
-  height: 34px;
-  padding: 0 14px;
+  min-height: 34px;
+  padding: 6px;
   border: none;
   border-radius: 8px;
   background: transparent;
@@ -163,7 +171,7 @@
   font: inherit;
   font-size: 13px;
   font-weight: 500;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
   cursor: pointer;
 }
 
@@ -201,13 +209,13 @@
 .fieldGrid {
   display: flex;
   flex-direction: column;
-  gap: 11px;
+  gap: 14px;
 }
 
 .fieldRow2 {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 12px;
+  gap: 18px;
 }
 
 .field {
@@ -219,12 +227,13 @@
 
 .label {
   color: var(--dsw-alias-label-secondary, rgba(128, 128, 128, 0.75));
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 500;
 }
 
 .rememberRow {
-  display: flex;
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr);
   align-items: center;
   gap: 7px;
   color: var(--dsw-alias-label-primary, inherit);
@@ -243,7 +252,7 @@
 
 .rememberHint {
   color: var(--dsw-alias-label-caption, rgba(128, 128, 128, 0.55));
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .input {
@@ -291,7 +300,8 @@ select.input {
   justify-content: flex-end;
   gap: 8px;
   margin-top: auto;
-  padding-top: 4px;
+  padding-top: 16px;
+  border-top: 1px solid var(--dsw-alias-border-l1, rgba(128, 128, 128, 0.2));
 }
 
 .primary,
@@ -346,6 +356,7 @@ select.input {
 
 .schemaPanel {
   display: grid;
+  flex: none;
   grid-template-columns: minmax(260px, 0.9fr) minmax(320px, 1.1fr);
   gap: 20px;
   height: min(470px, 56vh);
@@ -1512,6 +1523,25 @@ select.input {
 }
 
 @media (max-width: 760px) {
+  .overview {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .connectionSummary {
+    flex-wrap: wrap;
+  }
+
+  .tabs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .schemaPanel {
+    display: flex;
+    flex-direction: column;
+    height: auto;
+  }
+
   .catalogOverview {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -1546,27 +1576,18 @@ select.input {
     right: 10px;
   }
 
-  .workbenchModal {
-    width: min(96vw, 920px);
-  }
-
-  .workbenchModalContent {
-    min-height: 0;
-    max-height: 72vh;
-  }
-
-  .workbench {
-    min-height: 0;
-  }
-
   .fieldRow2 {
     grid-template-columns: 1fr;
+    gap: 14px;
   }
 
-  .schemaPanel {
-    display: flex;
-    flex-direction: column;
-    height: auto;
+  .rememberRow {
+    grid-template-columns: auto minmax(0, 1fr);
+    row-gap: 2px;
+  }
+
+  .rememberRow .rememberHint {
+    grid-column: 2;
   }
 
   .catalogScanBar,
@@ -1624,16 +1645,6 @@ select.input {
   .emptyState {
     flex: none;
     min-height: 120px;
-  }
-
-  .rememberRow {
-    align-items: flex-start;
-    flex-wrap: wrap;
-  }
-
-  .rememberHint {
-    flex-basis: 100%;
-    padding-left: 21px;
   }
 
   .sqlResultToolbar {

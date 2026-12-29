@@ -17,7 +17,10 @@ function invocation(rawInput: string, id = 'agent-a') {
   } as never
 }
 
-function commandContext(options?: { questions?: { ask(request: { questions: { id: string }[] }): Promise<unknown> } }) {
+function commandContext(options?: {
+  questions?: { ask(request: { questions: { id: string }[] }): Promise<unknown> }
+  getAll?: (agent?: unknown) => { name: string }[]
+}) {
   let registered: Record<string, unknown> | undefined
   let catalogRegistered: Record<string, unknown> | undefined
   let restriction: Record<string, unknown> | undefined
@@ -46,6 +49,7 @@ function commandContext(options?: { questions?: { ask(request: { questions: { id
     } },
     tools: {
       restrict(filter: Record<string, unknown>) { restriction = filter; return () => {} },
+      getAll: options?.getAll,
       schemas() {
         return [
           'describe_image',
@@ -72,6 +76,21 @@ function commandContext(options?: { questions?: { ask(request: { questions: { id
 }
 
 describe('/database command', () => {
+  it('uses getAll for modern hosts and scopes the status listing to the calling agent', async () => {
+    const request = invocation('status')
+    const fixture = commandContext({
+      getAll(agent) {
+        if (agent === undefined) return [{ name: 'bash' }, { name: 'run_code' }, { name: 'sql-query' }]
+        expect(agent).toBe((request as { agent: unknown }).agent)
+        return [{ name: 'sql-query' }]
+      },
+    })
+    apply(fixture.ctx, { isDshTuiPluginLoaded: () => false })
+    expect(fixture.restriction).toEqual({ deny: ['bash'] })
+    const status = await executeDatabaseCommand(fixture.ctx, request)
+    expect(status.text).toContain('模型工具：sql-query')
+  })
+
   it('registers an agent-scoped human command with recordInput disabled', async () => {
     const fixture = commandContext()
     await apply(fixture.ctx, { isDshTuiPluginLoaded: () => true })

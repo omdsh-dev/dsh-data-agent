@@ -32,7 +32,7 @@ describe('data-agent preset installation and persona compatibility', () => {
     await rm(home, { recursive: true, force: true })
   })
 
-  it('installs a persona readable by both old and new hosts without changing its prompt or other rows', async () => {
+  it('removes only the obsolete working-directory prompt and keeps both persona fields aligned', async () => {
     expect(await installPreset(ctx, 'data-agent')).toBe(true)
     const installed = await readFile(composition, 'utf8')
     expect(installed).toBe(await readFile(packagedPreset, 'utf8'))
@@ -40,14 +40,15 @@ describe('data-agent preset installation and persona compatibility', () => {
     const newRows = parse(installed)
     const oldPersona = oldRows.find(row => row.id === 'persona')!
     const newPersona = newRows.find(row => row.id === 'persona')!
-    expect(newPersona.config.prefix).toBe(oldPersona.config.text)
-    expect(newPersona.config.text).toBe(oldPersona.config.text)
+    expect(newPersona.config.prefix).toBe(String(oldPersona.config.text).replace('工作目录 {{cwd}}。', ''))
+    expect(newPersona.config.text).toBe(newPersona.config.prefix)
+    expect(newPersona.config.prefix).not.toContain('{{cwd}}')
     expect(newPersona.config.prefix).toContain('catalog-search')
     expect(newRows.filter(row => row.id !== 'persona')).toEqual(oldRows.filter(row => row.id !== 'persona'))
     expect(await readFile(join(directory, 'preset.yml'), 'utf8')).toContain('数据模式')
   })
 
-  it.each(['0.0.11', '0.0.12', '0.1.4', '0.1.5'])('migrates the exact %s release preset and preserves adjacent metadata', async (version) => {
+  it.each(['0.0.11', '0.0.12', '0.1.4', '0.1.5', '0.2.2'])('migrates the exact %s release preset and preserves adjacent metadata', async (version) => {
     const old = await readFile(fixture(version), 'utf8')
     expect(isLegacyManagedPreset(old)).toBe(true)
     await mkdir(directory, { recursive: true })
@@ -61,7 +62,7 @@ describe('data-agent preset installation and persona compatibility', () => {
     expect(isLegacyManagedPreset(await readFile(composition, 'utf8'))).toBe(false)
   })
 
-  it.each(['0.0.12', '0.1.4'])('leaves a customized %s preset byte-identical', async (version) => {
+  it.each(['0.0.12', '0.1.4', '0.2.2'])('leaves a customized %s preset byte-identical', async (version) => {
     const custom = (await readFile(fixture(version), 'utf8')).replace('你是数据工程师 Agent', '你是财务分析师 Agent')
     expect(isLegacyManagedPreset(custom)).toBe(false)
     await mkdir(directory, { recursive: true })

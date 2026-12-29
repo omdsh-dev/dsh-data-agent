@@ -52,7 +52,7 @@
 
 ### 1. 运行环境准备
 
-- **DeepSeek Harness `>=0.2.0-rc.1`**（插件 `0.2.2` 的兼容范围；当前已完成运行验证的版本为 `0.2.0-rc.2`）
+- **DeepSeek Harness `>=0.2.0-rc.1`**。插件 `0.2.5` 已在 `0.2.0-rc.2`、`0.3.0-alpha.1` 和 `0.4.0-rc.1` 上通过打包启动、SQLite 查询和 HTML 报告测试。
 - 本机可访问目标数据库（支持本地 SQLite 文件或局域网/云端数据库）
 
 ### 2. 快速安装
@@ -71,7 +71,9 @@ dsh plugin --profile dsh-tui add @yejiming/dsh-data-agent
 
 当前版本通过新版 `dsh-agent-preset-registry` 注册数据模式，不再调用已移除的 `standingKeyFor()`。预设仍从 `$DSH_HOME/.agent-presets/<presetId>/` 读取；宿主注册表负责工具作用域、空会话切换和卸载。现有自定义预设与名称保持不变。`installPreset: false` 会禁用插件的预设安装及注册；需要由其他宿主插件声明预设。旧版 DSH 请继续使用相应旧版插件。
 
-升级插件后首次启动会自动更新已识别的原版 `data-agent` 预设，使其兼容新版 DSH 必填的 `persona.config.prefix`，保留已有 `text` 字段。自定义过的预设不会被覆盖；若启动报 `$.prefix missing required value`，请备份 `$DSH_HOME/.agent-presets/data-agent/agent.cordis.yml`（默认位于 `~/.dsh`），在 persona 的 config 中让 `prefix` 与原 `text` 使用相同提示词，再重启。
+插件 `0.2.5` 兼容新版 DSH 的工具列表接口。数据库工作台在桌面上并排显示四个标签，窄窗口下自动分成两行。首次启动时会自动更新识别出的原版预设，保留 `persona.config.prefix` 和 `text` 两个字段，移除已失效的 `{{cwd}}`。新版 DSH 会单独提供工作目录，报告也会跟随会话当前目录保存。
+
+自定义预设不会被覆盖。如果遇到 `unknown prompt variable "{{cwd}}"`，请先备份 `$DSH_HOME/.agent-presets/data-agent/agent.cordis.yml`（默认在 `~/.dsh` 下），再从 persona 提示词中删除 `工作目录 {{cwd}}。`。如果提示 `$.prefix missing required value`，请在 persona 的 config 中补上与 `text` 内容一致的 `prefix`。修改后重启 DSH。
 
 #### 方式一：Web 界面（推荐）
 启动 Web 控制台后，新建会话并选择 **「数据模式」**：

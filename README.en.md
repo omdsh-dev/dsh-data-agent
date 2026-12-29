@@ -52,7 +52,7 @@ Tired of filing data requests, wrestling with complex SQL queries, exporting CSV
 
 ### 1. Prerequisites
 
-- **DeepSeek Harness `>=0.2.0-rc.1`** (the declared compatibility range for plugin `0.2.2`; current runtime validation covers `0.2.0-rc.2`)
+- **DeepSeek Harness `>=0.2.0-rc.1`**. Plugin `0.2.5` passed packaged startup, SQLite query and HTML report tests on `0.2.0-rc.2`, `0.3.0-alpha.1` and `0.4.0-rc.1`.
 - Accessible database (local SQLite file or remote/cloud database)
 
 ### 2. Quick Install
@@ -71,7 +71,9 @@ dsh plugin --profile dsh-tui add @yejiming/dsh-data-agent
 
 This version declares Data Mode through `dsh-agent-preset-registry` instead of the removed `standingKeyFor()` API. It still reads presets from `$DSH_HOME/.agent-presets/<presetId>/`; the host registry owns tool scopes, blank-session switching, and disposal. Existing customized presets and names are preserved. `installPreset: false` disables this plugin's preset installation and registration; another host plugin must declare the preset. Use a matching older plugin release with older DSH hosts.
 
-On the first start after a plugin upgrade, recognized, unmodified legacy `data-agent` presets are updated automatically to supply the `persona.config.prefix` required by newer DSH versions while retaining the existing `text` field. Customized presets are never overwritten. If startup reports `$.prefix missing required value`, back up `$DSH_HOME/.agent-presets/data-agent/agent.cordis.yml` (`DSH_HOME` defaults to `~/.dsh`), give `prefix` the same prompt as the existing `text` in the persona config, and restart.
+Plugin `0.2.5` supports the new DSH tool registry. The workbench shows all four tabs in one row on desktop and in two rows in narrow windows. On first launch it updates recognized, unmodified presets to keep both `persona.config.prefix` and `text` and remove the obsolete `{{cwd}}` variable. Newer DSH hosts supply the working directory separately. Reports follow the session’s current directory.
+
+Customized presets are preserved. If you see `unknown prompt variable "{{cwd}}"`, back up `$DSH_HOME/.agent-presets/data-agent/agent.cordis.yml` (under `~/.dsh` by default) and remove `工作目录 {{cwd}}。` from the persona prompt. For `$.prefix missing required value`, add a `prefix` matching the existing `text` in the persona config. Restart DSH after editing.
 
 #### Method 1: Web Interface (Recommended)
 Start the Web console, create a new session, and select **"Data Mode"**:

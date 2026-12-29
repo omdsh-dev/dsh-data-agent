@@ -63,6 +63,7 @@ function spawnOk(text: string): SpawnResult {
 }
 
 function makeContext(options: {
+  workingDirectory?: string
   spawns?: (SpawnResult | ((spec: SpawnSpec) => SpawnResult))[]
   resolveForExecution?: (sessionId: string) => Promise<DatabaseConnection>
   configOverrides?: Partial<Config>
@@ -90,6 +91,7 @@ function makeContext(options: {
     },
     dataAgentConnections: connections,
     get(name: string) {
+      if (name === 'workingDirectory' && options.workingDirectory) return { get: () => options.workingDirectory }
       if (name === 'webServer') return {}
       return undefined
     },
@@ -312,6 +314,19 @@ describe('render-analysis tool', () => {
       ],
       views: [{ id: 'v1', kind: 'metric', datasetId: 'a', field: 'month', label: 'a' }],
     }, execOf('session-a'))).rejects.toThrow(/dataset "b" 的查询结果被截断.*缩小、聚合或拆分/)
+  })
+
+  it('writes HTML in the current DSH directory after the session moves', async () => {
+    const workingDirectory = mkdtempSync(join(testWorkspace, 'moved-'))
+    const { agentDefinitions, store } = makeContext({
+      workingDirectory,
+      spawns: [spawnOk('month,revenue\n2026-01,10\n')],
+    })
+    store.set('session-a', { type: 'sqlite', database: '/tmp/orders.db' })
+    const report = await agentDefinitions['render-analysis']!.execute!(BASE_ARGS, execOf('session-a')) as AnalysisReportV1
+    expect(report.htmlPath?.startsWith(join(workingDirectory, 'analysis-reports') + '/')).toBe(true)
+    expect(existsSync(report.htmlPath!)).toBe(true)
+    expect(existsSync(join(testWorkspace, 'analysis-reports'))).toBe(false)
   })
 
   it('accepts empty datasets and reports them in the model summary', async () => {

@@ -4,6 +4,23 @@ import { describe, expect, it } from 'vitest'
 const root = new URL('../', import.meta.url)
 
 describe('database workbench host layout contract', () => {
+  it('overrides the default dialog width even when the host stylesheet loads last', () => {
+    for (const [file, name] of [['DataAgentWorkbench', 'workbenchModal'], ['AnalysisDashboard', 'modal']]) {
+      const css = readFileSync(new URL(`src/client/${file}.module.css`, root), 'utf8')
+      const rule = css.split(`.${name}[role='dialog']`)[1]?.split('}')[0]
+      expect(rule).toMatch(/width:\s*min\(\d+px, 100%\)/)
+      expect(rule).toContain('max-height: 100%')
+    }
+  })
+
+  it('keeps all four workbench tabs in view and wraps them in pairs on narrow screens', () => {
+    const css = readFileSync(new URL('src/client/DataAgentWorkbench.module.css', root), 'utf8')
+    const tabs = [...css.matchAll(/\.tabs\s*\{([^}]*)\}/g)].map(match => match[1])
+    expect(tabs[0]).toContain('repeat(4, minmax(0, 1fr))')
+    expect(tabs[1]).toContain('repeat(2, minmax(0, 1fr))')
+    expect(tabs.join('')).not.toContain('overflow-x: auto')
+  })
+
   it('registers a context-row control from the composer slot instead of an above-input dock row', () => {
     const source = readFileSync(new URL('src/client/index.ts', root), 'utf8')
     expect(source).toContain("slots.inject('conversation.input.right'")

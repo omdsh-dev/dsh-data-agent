@@ -1,7 +1,7 @@
 {
   "name": "@yejiming/dsh-data-agent",
   "description": "Data Agent for DSH Web and TUI: shared database connections, versioned metadata Catalog governance, secure credentials, SQL and Catalog tools, and the data-agent preset",
-  "version": "0.2.2",
+  "version": "0.2.5",
   "publishConfig": {
     "access": "public"
   },
@@ -96,7 +96,7 @@
     "zod": "^4.4.3"
   },
   "peerDependencies": {
-    "@deepseek-ai/cordis": "4.0.4",
+    "@deepseek-ai/cordis": "^4.0.4 || 4.2.0-alpha.4",
     "@deepseek-ai/dsh-agent": ">=0.2.0-rc.1",
     "@deepseek-ai/dsh-agent-preset-registry": ">=0.2.0-rc.1",
     "@deepseek-ai/dsh-api-session-controller": ">=0.2.0-rc.1",
@@ -126,6 +126,9 @@
     "react": "^18.2.0 || ^19.0.0"
   },
   "peerDependenciesMeta": {
+    "@deepseek-ai/dsh-invariants": {
+      "optional": true
+    },
     "@deepseek-ai/dsh-client-locale": {
       "optional": true
     },

@@ -226,7 +226,9 @@ function defineRenderAnalysisTool(ctx: Context, resolved: ResolvedRunnerConfig) 
       if (bytes > MAX_REPORT_BYTES) {
         throw new Error('render-analysis: 报告 JSON 超过 ' + MAX_REPORT_BYTES + ' 字节上限（当前 ' + bytes + ' 字节）；请聚合、筛选或拆分报告，不得静默删减数据')
       }
-      const sessionCwd = (exec.agent as { session?: { header?: { cwd?: unknown } } } | undefined)?.session?.header?.cwd
+      // The header records the initial directory. Newer hosts can change it mid-session.
+      const session = exec.agent?.session
+      const sessionCwd: string | undefined = session && (ctx.get('workingDirectory')?.get(session) ?? session.header?.cwd)
       const complete = await writeAnalysisHtml(report, {
         cwd: typeof sessionCwd === 'string' && sessionCwd.length > 0 ? sessionCwd : process.cwd(),
         outputName: request.outputName,

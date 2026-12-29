@@ -46,6 +46,7 @@ describe('client bundle purity (built artifact, task 6.7)', () => {
     expect(bundle).not.toMatch(/\bimport\.meta\.env\b/)
     expect(bundle).not.toMatch(/\bnode:module\b/)
     expect(bundle).not.toMatch(/\bcreateRequire\b/)
+    expect(bundle).not.toMatch(/dsh-css:(?:\/|[a-z]:[\\/])/i)
     const unsupportedRequires = [...bundle.matchAll(/\brequire\((['"])([^'"]+)\1\)/g)]
       .map(match => match[2]!)
       .filter(dependency => !platformModules.has(dependency))

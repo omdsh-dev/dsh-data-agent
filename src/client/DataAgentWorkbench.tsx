@@ -689,38 +689,40 @@ export function DataAgentWorkbench({
           if (requestedFromHero) acknowledgeWorkbenchOpen(openRequest.revision)
         }}
         title={t('wb.workbench.title')}
-        description={t('wb.workbench.description')}
         closeLabel={t('action.close')}
         className={css.workbenchModal}
         contentClassName={css.workbenchModalContent}
       >
         <div className={css.workbench}>
-          <div className={css.connectionSummary} role="status">
-            <StateDot state={triggerState} size={8} />
-            <span className={css.connectionState}>
-              {error !== null
-                ? t('error.title')
-                : restoring
-                  ? t('state.reconnecting')
-                  : busy
-                    ? t('state.checking')
-                    : connected
-                      ? t('state.connected')
-                      : reconnectRequired
-                        ? t('state.reconnectRequired')
-                        : t('state.disconnected')}
-            </span>
-            {(connected || reconnectRequired) && (
-              <>
-                <span className={css.summaryType}>{t(databaseTypeDescriptor(type).localeKey)}</span>
-                <span className={css.summaryDb} title={database}>{database}</span>
-                {credentialStatus !== undefined && (
-                  <span className={css.summaryType} title={credentialStatus.source}>
-                    {credentialStatus.configured ? t('credential.configured') : t('credential.unconfigured')}
-                  </span>
-                )}
-              </>
-            )}
+          <div className={css.overview}>
+            <span className={css.description}>{t('wb.workbench.description')}</span>
+            <div className={css.connectionSummary} role="status">
+              <StateDot state={triggerState} size={8} />
+              <span className={css.connectionState}>
+                {error !== null
+                  ? t('error.title')
+                  : restoring
+                    ? t('state.reconnecting')
+                    : busy
+                      ? t('state.checking')
+                      : connected
+                        ? t('state.connected')
+                        : reconnectRequired
+                          ? t('state.reconnectRequired')
+                          : t('state.disconnected')}
+              </span>
+              {(connected || reconnectRequired) && (
+                <>
+                  <span className={css.summaryType}>{t(databaseTypeDescriptor(type).localeKey)}</span>
+                  <span className={css.summaryDb} title={database}>{database}</span>
+                  {credentialStatus !== undefined && (
+                    <span className={css.summaryType} title={credentialStatus.source}>
+                      {credentialStatus.configured ? t('credential.configured') : t('credential.unconfigured')}
+                    </span>
+                  )}
+                </>
+              )}
+            </div>
           </div>
 
           <div className={css.tabs} role="tablist" aria-label={t('wb.workbench.tabs')}>
@@ -758,28 +760,41 @@ export function DataAgentWorkbench({
             className={css.tabPanel}
           >
             <div className={css.fieldGrid}>
-              <label className={css.field}>
-                <span className={css.label}>{t('form.type')}</span>
-                <select
-                  className={css.input}
-                  value={type}
-                  disabled={formDisabled}
-                  onChange={(event) => {
-                    const next = event.target.value as DatabaseType
-                    const previousDefault = defaultPortOf(type, secure)
-                    const nextSecure = next === 'clickhouse' && secure
-                    if (port === '' || port === previousDefault) setPort(defaultPortOf(next, nextSecure))
-                    setType(next)
-                    if (next !== 'clickhouse') setSecure(false)
-                  }}
-                >
-                  {DATABASE_TYPES.map(databaseType => (
-                    <option key={databaseType} value={databaseType}>
-                      {t(databaseTypeDescriptor(databaseType).localeKey)}
-                    </option>
-                  ))}
-                </select>
-              </label>
+              <div className={css.fieldRow2}>
+                <label className={css.field}>
+                  <span className={css.label}>{t('form.type')}</span>
+                  <select
+                    className={css.input}
+                    value={type}
+                    disabled={formDisabled}
+                    onChange={(event) => {
+                      const next = event.target.value as DatabaseType
+                      const previousDefault = defaultPortOf(type, secure)
+                      const nextSecure = next === 'clickhouse' && secure
+                      if (port === '' || port === previousDefault) setPort(defaultPortOf(next, nextSecure))
+                      setType(next)
+                      if (next !== 'clickhouse') setSecure(false)
+                    }}
+                  >
+                    {DATABASE_TYPES.map(databaseType => (
+                      <option key={databaseType} value={databaseType}>
+                        {t(databaseTypeDescriptor(databaseType).localeKey)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className={css.field}>
+                  <span className={css.label}>{databaseLabel}</span>
+                  <input
+                    className={css.input}
+                    type="text"
+                    value={database}
+                    placeholder={sqlite ? t('form.database.sqlite.placeholder') : undefined}
+                    disabled={formDisabled}
+                    onChange={(event) => setDatabase(event.target.value)}
+                  />
+                </label>
+              </div>
 
               {!sqlite && (
                 <div className={css.fieldRow2}>
@@ -890,18 +905,6 @@ export function DataAgentWorkbench({
                 />
                 <span>{t('form.readonly')}</span>
                 <span className={css.rememberHint}>{t('form.readonly.hint')}</span>
-              </label>
-
-              <label className={css.field}>
-                <span className={css.label}>{databaseLabel}</span>
-                <input
-                  className={css.input}
-                  type="text"
-                  value={database}
-                  placeholder={sqlite ? t('form.database.sqlite.placeholder') : undefined}
-                  disabled={formDisabled}
-                  onChange={(event) => setDatabase(event.target.value)}
-                />
               </label>
             </div>
 

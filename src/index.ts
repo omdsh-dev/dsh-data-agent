@@ -279,6 +279,8 @@ export async function installPreset(ctx: Context, presetId: string): Promise<boo
 
 /** SHA-256 values of unmodified package-owned compositions safe to migrate. */
 const LEGACY_MANAGED_PRESET_SHA256 = new Set([
+  // 0.2.2: newer DSH hosts reject the {{cwd}} persona variable.
+  'a6f2c7af62a48a19824acfa33af7cdc3a2c6b2c44f7fa6d524a150e67a134def',
   // 0.1.5: registry migration updates obsolete loading comments only.
   '899d351670bac68fdc385467cc71d646a0fc426c58f3dd8b181d679d1a9d5709',
   // 0.0.9: imported /tool and /command dynamically.

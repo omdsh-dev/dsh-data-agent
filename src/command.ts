@@ -121,6 +121,15 @@ function registerDshTuiCommands(ctx: Context): () => void {
   }
 }
 
+type ListTools = (agent?: CommandInvocation['agent']) => readonly { name: string }[]
+
+/** DSH 0.3+ lists tool definitions, while 0.2 exposes their wire schemas. */
+function visibleToolNames(tools: { getAll?: ListTools; schemas?: ListTools }, agent?: CommandInvocation['agent']): string[] {
+  const list = tools.getAll ?? tools.schemas
+  if (!list) throw new Error('data-agent: host cannot list tools for preset restrictions')
+  return list.call(tools, agent).map(tool => tool.name)
+}
+
 /** Keep the tool boundary everywhere; follow the actual dsh-tui runtime lifecycle for commands. */
 export function apply(ctx: Context, options: DataAgentCommandAdapterOptions = {}): void {
   // This entry is the final row mounted in the data-agent standing preset
@@ -130,8 +139,7 @@ export function apply(ctx: Context, options: DataAgentCommandAdapterOptions = {}
   // local tools. Keeping the restriction in the standing scope handles blank-
   // session preset switches without depending on a one-shot agent/created
   // event.
-  const inheritedToolNames = ctx.tools.schemas()
-    .map(schema => schema.name)
+  const inheritedToolNames = visibleToolNames(ctx.tools)
     .filter(toolName => !DATA_AGENT_OWN_TOOL_NAMES.has(toolName))
   ctx.tools.restrict({ deny: inheritedToolNames })
 
@@ -173,7 +181,7 @@ export async function executeDatabaseCommand(
     switch (action.kind) {
       case 'status': {
         const summary = await ctx.dataAgentConnections.status(sessionId)
-        const tools = ctx.tools.schemas(invocation.agent).map(schema => schema.name).sort()
+        const tools = visibleToolNames(ctx.tools, invocation.agent).sort()
         return { kind: 'success', text: `${formatConnectionStatus(summary)}\n模型工具：${tools.join(', ') || '（无）'}\n\n${DATABASE_COMMAND_USAGE}` }
       }
       case 'connect': {

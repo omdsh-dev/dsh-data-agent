@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { createUserMessage, LlmAdapter } from '@deepseek-ai/dsh-llm'
 import { installModelSelection } from '@deepseek-ai/dsh-agent'
-import { livePresetMounts } from '@deepseek-ai/dsh-agent-preset-registry'
+import * as presetRegistry from '@deepseek-ai/dsh-agent-preset-registry'
 
 export const inject = ['loader', 'agentPresets', 'agents', 'llm', 'sessions', 'tools', 'commands', 'userQuestions']
 
@@ -18,10 +18,21 @@ class FixtureModel extends LlmAdapter {
     this.calls++
     if (this.calls === 1) {
       assert.ok(options.messages.some(message => message.role === 'user'))
-      const block = { type: 'tool-call', id: 'fixture-query', name: 'sql-query', arguments: JSON.stringify({ sql: 'SELECT SUM(amount) AS total FROM sales' }) }
-      yield { type: 'block-start', index: 0, blockType: 'tool-call' }
-      yield { type: 'tool-call-delta', index: 0, id: block.id, name: block.name, argumentsDelta: block.arguments }
-      yield { type: 'block-end', index: 0, block }
+      const sql = 'SELECT SUM(amount) AS total FROM sales'
+      const report = {
+        title: 'fixture-report',
+        datasets: [{ id: 'sales', sql }],
+        views: [{ id: 'sum', kind: 'metric', datasetId: 'sales', field: 'total', label: 'Total' }],
+      }
+      const calls = [
+        { type: 'tool-call', id: 'fixture-query', name: 'sql-query', arguments: JSON.stringify({ sql }) },
+        { type: 'tool-call', id: 'fixture-report', name: 'render-analysis', arguments: JSON.stringify(report) },
+      ]
+      for (const [index, block] of calls.entries()) {
+        yield { type: 'block-start', index, blockType: 'tool-call' }
+        yield { type: 'tool-call-delta', index, id: block.id, name: block.name, argumentsDelta: block.arguments }
+        yield { type: 'block-end', index, block }
+      }
       yield { type: 'finish', reason: { kind: 'tool-calls' } }
     } else {
       assert.equal(this.calls, 2)
@@ -70,6 +81,9 @@ async function verifyConnection(ctx, agent, config, executeDatabaseCommand) {
     assert.equal(connected.kind, 'success', connected.text)
     assert.equal(connectionQuestions, 2)
     assert.equal(ctx.dataAgentConnections.get(agent.id).readonly, true)
+    const status = await executeDatabaseCommand(ctx, { ...invocation, rawInput: 'status' }, interaction)
+    assert.equal(status.kind, 'success', status.text)
+    assert.ok(status.text.includes(expectedTools.join(', ')), status.text)
   } finally {
     stopAnswering()
   }
@@ -78,6 +92,7 @@ async function verifyConnection(ctx, agent, config, executeDatabaseCommand) {
 
 async function run(ctx, config) {
   await ctx.loader.await()
+  const toolsFor = agent => ctx.tools.getAll?.(agent) ?? ctx.tools.schemas(agent)
   const { executeDatabaseCommand } = await import(config.commandEntry)
   assert.ok((await ctx.agentPresets.list()).some(preset => preset.id === 'data-agent'))
   const adapter = new FixtureModel()
@@ -94,9 +109,9 @@ async function run(ctx, config) {
   })
   let connectionQuestions = 0
   try {
-    assert.ok(ctx.tools.schemas(handle.agent).some(tool => tool.name === 'bash'))
+    assert.ok(toolsFor(handle.agent).some(tool => tool.name === 'bash'))
     assert.equal(await ctx.agentPresets.select(handle.agent, 'data-agent'), 'data-agent')
-    assert.deepEqual(ctx.tools.schemas(handle.agent).map(tool => tool.name).sort(), expectedTools)
+    assert.deepEqual(toolsFor(handle.agent).map(tool => tool.name).sort(), expectedTools)
     assert.ok(!ctx.commands.list(handle.agent).some(command => command.name === 'database'))
     // Keep the connection probe in a temporary dependent fiber so unloading
     // data-agent later does not also unload the lifecycle test's own context.
@@ -126,7 +141,9 @@ async function run(ctx, config) {
   await entry.update({ disabled: true })
   await ctx.loader.await()
   assert.ok(!(await ctx.agentPresets.list()).some(preset => preset.id === 'data-agent'))
-  assert.ok(!livePresetMounts(ctx.root.fiber).some(mount => mount.presetId === 'data-agent'))
+  if (presetRegistry.livePresetMounts) {
+    assert.ok(!presetRegistry.livePresetMounts(ctx.root.fiber).some(mount => mount.presetId === 'data-agent'))
+  }
   await entry.update({ disabled: false })
   await ctx.loader.await()
   assert.equal((await ctx.agentPresets.list()).filter(preset => preset.id === 'data-agent').length, 1)
@@ -136,7 +153,7 @@ async function run(ctx, config) {
     setup: async (agentCtx) => { await ctx.agentPresets.mount(agentCtx, 'data-agent') },
   })
   try {
-    assert.deepEqual(ctx.tools.schemas(restored.agent).map(tool => tool.name).sort(), expectedTools)
+    assert.deepEqual(toolsFor(restored.agent).map(tool => tool.name).sort(), expectedTools)
     assert.match(JSON.stringify(restored.agent.session.snapshotEvents()), /Fixture total: 42\./)
   } finally {
     await restored.dispose()
